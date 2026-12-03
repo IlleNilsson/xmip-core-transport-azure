@@ -71,10 +71,20 @@ impl Signer {
     /// adding `x-ms-date`, `x-ms-version` and `Authorization`.
     #[must_use]
     pub fn sign(&self, request: Request, at: &str) -> Request {
+        let length = request.body.len() as u64;
+        self.sign_sized(request, length, at)
+    }
+
+    /// Sign `request`'s head as [`Signer::sign`] signs a request, its body
+    /// `length` bytes written after it as they are read: Shared Key signs
+    /// the length, never the bytes, so a Message is signed before its first
+    /// byte is read (open problem 38, 2026-12-02).
+    #[must_use]
+    pub fn sign_sized(&self, request: Request, length: u64, at: &str) -> Request {
         let request = request
             .header("x-ms-date", at)
             .header("x-ms-version", VERSION);
-        let signature = self.signature(&string_to_sign(&self.account, &request));
+        let signature = self.signature(&string_to_sign(&self.account, &request, length));
         request.header(
             "Authorization",
             &format!("SharedKey {}:{signature}", self.account),
@@ -97,8 +107,9 @@ impl Signer {
             .map(|(_, signature)| signature)
             .ok_or_else(differs)?;
         let given = base64::decode(signature).map_err(|_| differs())?;
+        let length = request.body.len() as u64;
         if self
-            .mac(&string_to_sign(&self.account, request))
+            .mac(&string_to_sign(&self.account, request, length))
             .verify(&given)
         {
             return Ok(());
@@ -122,17 +133,17 @@ impl Signer {
 /// The string to sign: the verb, the standard headers, the canonicalized
 /// `x-ms-` headers and the canonicalized resource, newline-separated.
 ///
-/// `Content-Length` is the body's length and empty where the body is empty,
-/// as versions from 2015-02-21 have it.
+/// `Content-Length` is the body's length, `length`, and empty where the
+/// body is empty, as versions from 2015-02-21 have it.
 #[must_use]
-fn string_to_sign(account: &str, request: &Request) -> String {
+fn string_to_sign(account: &str, request: &Request, length: u64) -> String {
     let mut lines = vec![request.method.clone()];
     for name in STANDARD_HEADERS {
         lines.push(if name == "content-length" {
-            if request.body.is_empty() {
+            if length == 0 {
                 String::new()
             } else {
-                request.body.len().to_string()
+                length.to_string()
             }
         } else {
             request.header_value(name).unwrap_or("").to_string()
@@ -187,7 +198,7 @@ mod tests {
             .header("x-ms-version", VERSION)
             .header("x-ms-date", AT);
         assert_eq!(
-            string_to_sign("acct", &request),
+            string_to_sign("acct", &request, 0),
             format!(
                 "GET\n\n\n\n\n\n\n\n\n\n\n\nx-ms-date:{AT}\nx-ms-version:{VERSION}\n\
                  /acct/orders\ncomp:list\nprefix:in/\nrestype:container"
@@ -197,7 +208,7 @@ mod tests {
             .header("Content-Type", "application/octet-stream")
             .header("x-ms-blob-type", "BlockBlob")
             .body(b"UNA");
-        let to_sign = string_to_sign("acct", &put);
+        let to_sign = string_to_sign("acct", &put, 3);
         let lines: Vec<&str> = to_sign.split('\n').collect();
         assert_eq!(lines[3], "3", "content-length is the body's length");
         assert_eq!(lines[5], "application/octet-stream");
@@ -233,6 +244,12 @@ mod tests {
         let mut tampered = sent.clone();
         tampered.path = "/orders/in/2.edi".to_string();
         assert!(signer.verify(&tampered).is_err());
+        // A head signed for a body written after it as it is read
+        // verifies once that body arrives (open problem 38, 2026-12-02).
+        let head = Request::new("PUT", "/orders/in/1.edi").header("Host", "blob.local");
+        let mut streamed = signer.sign_sized(head, 3, &now());
+        streamed.body = b"UNA".to_vec();
+        signer.verify(&streamed).expect("verifies with its body");
         let other = Signer::new("acct", "d3Jvbmc=").expect("base64");
         assert!(other.verify(&sent).is_err());
         assert!(signer.verify(&Request::new("GET", "/")).is_err());
