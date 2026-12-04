@@ -3,7 +3,7 @@ name = "xmip-core-transport-azure"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-repository = "https://github.com/IlleNilsson/xmip-core-transport-azure"
+repository = "https://github.com/xmip-io/xmip-core-transport-azure"
 description = "What every Azure technology speaks over HTTP: what Shared Key and the Shared Access Signature ask of a request, which their mechanisms' modules sign and check, and what a Service Bus namespace answers when it refuses. Not a transport of its own: azure-blob, azure-service-bus and azure-event-hubs ride on it. A xmip-core-transport technology."
 publish.workspace = true
 

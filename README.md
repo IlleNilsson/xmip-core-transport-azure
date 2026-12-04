@@ -3,18 +3,18 @@
 What every Azure technology speaks over HTTP: what Shared Key and the Shared
 Access Signature ask of a request, and what a `servicebus.windows.net`
 namespace answers when it refuses. Not a transport of its own:
-[azure-blob](https://github.com/IlleNilsson/xmip-core-transport-azure-blob),
-[azure-service-bus](https://github.com/IlleNilsson/xmip-core-transport-azure-service-bus)
+[azure-blob](https://github.com/xmip-io/xmip-core-transport-azure-blob),
+[azure-service-bus](https://github.com/xmip-io/xmip-core-transport-azure-service-bus)
 and
-[azure-event-hubs](https://github.com/IlleNilsson/xmip-core-transport-azure-event-hubs)
+[azure-event-hubs](https://github.com/xmip-io/xmip-core-transport-azure-event-hubs)
 ride on it, and it rides on
-[xmip-core-transport-http](https://github.com/IlleNilsson/xmip-core-transport-http).
+[xmip-core-transport-http](https://github.com/xmip-io/xmip-core-transport-http).
 A technology of
-[xmip-core-transport](https://github.com/IlleNilsson/xmip-core-transport).
+[xmip-core-transport](https://github.com/xmip-io/xmip-core-transport).
 
 | module | what |
 | --- | --- |
-| `signing` | what a Shared Key request carries, `x-ms-date` and `x-ms-version`, and the form a Location's key goes out in, Shared Key for azure-blob and a Shared Access Signature for azure-service-bus and azure-event-hubs; the signatures are made and checked by [xmip-core-authenticate-azure-shared-key](https://github.com/IlleNilsson/xmip-core-authenticate-azure-shared-key) and [xmip-core-authenticate-azure-sas](https://github.com/IlleNilsson/xmip-core-authenticate-azure-sas), a Location presenting and a far end admitting through `http::signed` (ADR-0068, amendment 2026-12-04). Until 2026-12-04 they were `shared_key` and `sas`, both sides here |
+| `signing` | what a Shared Key request carries, `x-ms-date` and `x-ms-version`, and the form a Location's key goes out in, Shared Key for azure-blob and a Shared Access Signature for azure-service-bus and azure-event-hubs; the signatures are made and checked by [xmip-core-authenticate-azure-shared-key](https://github.com/xmip-io/xmip-core-authenticate-azure-shared-key) and [xmip-core-authenticate-azure-sas](https://github.com/xmip-io/xmip-core-authenticate-azure-sas), a Location presenting and a far end admitting through `http::signed` (ADR-0068, amendment 2026-12-04). Until 2026-12-04 they were `shared_key` and `sas`, both sides here |
 | `key_name` | the `key_name` setting, the shared access policy a Location signs under, and its secret, for azure-service-bus and azure-event-hubs |
 | `namespace` | a namespace's refusal and its subcode, for the same two |
 
@@ -32,4 +32,4 @@ The setting azure-service-bus and azure-event-hubs declare, `key_name`, is a `co
 ## Verification
 
 The included workflow is manual-only and calls the versioned shared workflow at
-`IlleNilsson/.github@v1`.
+`xmip-io/.github@v1`.
