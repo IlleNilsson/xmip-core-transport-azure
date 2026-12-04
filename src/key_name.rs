@@ -3,7 +3,7 @@
 //! 2026-10-29; ADR-0015, amendment 2026-11-25): declared and held once for
 //! azure-service-bus and azure-event-hubs. The key is a `password` secret,
 //! kept in the Administration Database and read at each request
-//! (`transport::secured::presented`), since a signature is made for every
+//! (`transport::presenting::presented`), since a signature is made for every
 //! request.
 //!
 //! [`KEY_NAME`] and [`key_name`] are the declaration, built with the
@@ -11,7 +11,7 @@
 //! feature.
 
 #[cfg(feature = "default")]
-use transport::Secured;
+use transport::Presenting;
 #[cfg(feature = "default")]
 use transport::error::Result;
 use xcore::settings::{Applies, Kind, Presence, Setting};
@@ -33,23 +33,23 @@ pub const fn key_name(applies: Applies) -> Setting {
     }
 }
 
-/// `secured`, the secret a Location names, kept where `policy` is the
+/// `presenting`, the secret a Location names, kept where `policy` is the
 /// shared access policy its signature is made under: a Shared Access
 /// Signature names its policy, so a Location naming a secret and no
 /// `key_name` is refused as the node starts
-/// (`transport::secured::without_holder`), as MQTT refuses a password with
-/// no user name.
+/// (`transport::presenting::without_holder`), as MQTT refuses a password
+/// with no user name.
 ///
 /// # Errors
 /// Permanent, in words, where `policy` is empty.
 #[cfg(feature = "default")]
-pub fn signing_as(policy: &str, secured: Secured) -> Result<Secured> {
+pub fn signing_as(policy: &str, presenting: Presenting) -> Result<Presenting> {
     if policy.is_empty() {
-        return Err(transport::secured::without_holder(
-            &secured,
+        return Err(transport::presenting::without_holder(
+            presenting.first(),
             "the key of the shared access policy",
             KEY_NAME,
         ));
     }
-    Ok(secured)
+    Ok(presenting)
 }

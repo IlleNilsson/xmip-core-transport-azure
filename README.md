@@ -1,8 +1,8 @@
 # xmip-core-transport-azure
 
-What every Azure technology speaks over HTTP: the Shared Access Signature and
-Shared Key, both sides of each, and what a `servicebus.windows.net` namespace
-answers when it refuses. Not a transport of its own:
+What every Azure technology speaks over HTTP: what Shared Key and the Shared
+Access Signature ask of a request, and what a `servicebus.windows.net`
+namespace answers when it refuses. Not a transport of its own:
 [azure-blob](https://github.com/IlleNilsson/xmip-core-transport-azure-blob),
 [azure-service-bus](https://github.com/IlleNilsson/xmip-core-transport-azure-service-bus)
 and
@@ -14,17 +14,16 @@ A technology of
 
 | module | what |
 | --- | --- |
-| `sas` | the Shared Access Signature, for azure-service-bus and azure-event-hubs |
-| `key_name` | the `key_name` setting, the shared access policy a Location signs under, and its secret, for the same two |
-| `shared_key` | Shared Key, for azure-blob |
-| `namespace` | a namespace's refusal and its subcode, for the same two as `sas` |
+| `signing` | what a Shared Key request carries, `x-ms-date` and `x-ms-version`, and the form a Location's key goes out in, Shared Key for azure-blob and a Shared Access Signature for azure-service-bus and azure-event-hubs; the signatures are made and checked by [xmip-core-authenticate-azure-shared-key](https://github.com/IlleNilsson/xmip-core-authenticate-azure-shared-key) and [xmip-core-authenticate-azure-sas](https://github.com/IlleNilsson/xmip-core-authenticate-azure-sas), a Location presenting and a far end admitting through `http::signed` (ADR-0068, amendment 2026-12-04). Until 2026-12-04 they were `shared_key` and `sas`, both sides here |
+| `key_name` | the `key_name` setting, the shared access policy a Location signs under, and its secret, for azure-service-bus and azure-event-hubs |
+| `namespace` | a namespace's refusal and its subcode, for the same two |
 
 Created 2026-09-24 on the owner's ruling of 2026-09-22: what one vendor speaks
 leaves the http technology for a crate of that vendor's. The signature and the
 namespace's answers lived in http from 2026-09-14, and Shared Key in
 azure-blob (ADR-0044, amendment 2026-09-24).
 
-A token's resource is read by `net::Target`: `Token::namespace` is the scheme and authority it lives under and `Token::path` the path it covers, which Service Bus and Event Hubs name their origins with; until 2026-09-28 each of the two cut it by hand, and so did the verifier. The token's fields are read by `codec::percent::decode_pairs`, and the RFC 1123 date by `net::http::date`, which the http transport held until the same day.
+The RFC 1123 date `x-ms-date` carries is written by `net::http::date`, which the http transport held until 2026-09-28. A token's resource and fields are read where the token is checked, in xmip-core-authenticate-azure-sas; until 2026-12-04 they were read here.
 
 ## The declaration
 
